@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using SubPay.Core.Features.Security;
 using SubPay.Core.Features.Subscriptions;
 using System.Text.RegularExpressions;
 
@@ -47,10 +48,24 @@ public static class SubscriptionEndpoints
         group_v1.MapDelete("/{Id}", DeleteSubscription)
             .WithName("DeleteSubscription").RequireAuthorization();
 
+        group_v1.MapPost("/login", Login).WithName("Login");
+
         var group_v2 = app.MapGroup("/api/v2/subscriptions");
 
         group_v2.MapGet("/", ImOkWithV2Subscription)
             .WithName("ImOkWithV2Subscription");
+    }
+
+    private static async Task<IResult> Login(LoginCommand command, IMediator mediator)
+    {
+        if (string.IsNullOrWhiteSpace(command.Email) || string.IsNullOrWhiteSpace(command.Password)) Results.BadRequest(new { Message = "Dados inválidos. O Email e Password são dados obrigatórios" });
+
+        var token = await mediator.Send(command);
+
+        if (string.IsNullOrWhiteSpace(token)) return Results.Unauthorized();
+
+
+        return Results.Ok(new { AccessToken = token, Tokentype = "Bearer" });
     }
 
     // 1. Alteramos o primeiro parâmetro para receber o Command diretamente do JSON
