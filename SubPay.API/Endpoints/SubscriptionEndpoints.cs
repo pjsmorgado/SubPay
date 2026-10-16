@@ -2,6 +2,7 @@
 using SubPay.Core.Features.Subscriptions;
 using System.Text.RegularExpressions;
 
+
 namespace SubPay.API.Endpoints;
 
 // A classe e o método TÊM de ser estáticos para funcionar como Extension Method
@@ -43,8 +44,8 @@ public static class SubscriptionEndpoints
         group_v1.MapPut("/{Id}/change-plan", ChangeSubscriptionPlan)
             .WithName("ChangeSubscriptionPlan");
 
-        group_v1.MapDelete("/{Id}/delete", DeleteSubscription)
-            .WithName("DeleteSubscription");
+        group_v1.MapDelete("/{Id}", DeleteSubscription)
+            .WithName("DeleteSubscription").RequireAuthorization();
 
         var group_v2 = app.MapGroup("/api/v2/subscriptions");
 
@@ -197,6 +198,7 @@ public static class SubscriptionEndpoints
         return Results.Ok("Plano alterado com sucesso.");
     }
 
+    //[Authorize]
     private static async Task<IResult> DeleteSubscription(Guid Id, IMediator mediator)
     {
         if (Id == Guid.Empty) return Results.BadRequest(new { Message = "Dados inválidos. O Id da subscrição é obrigatório." });

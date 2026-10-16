@@ -1,9 +1,13 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using SubPay.API.Endpoints;
+using SubPay.API.Security;
 using SubPay.Core.Features.Subscriptions;
 using SubPay.Core.Interfaces;
 using SubPay.Infrastructure.Data;
 using SubPay.Infrastructure.Repositories;
+using System.Text;
 
 
 var builder = WebApplication.CreateBuilder(args);//Carrega automaticamente as configuracoes o appsettings.json
@@ -26,10 +30,44 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Usamos "AddScoped" porque queremos que uma nova instância do repositório seja criada por cada requisição HTTP
 builder.Services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
 
+// Registamos o gerador de tokens para o Handler do MediatR conseguir utilizá-lo
+builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+
+
 // [ADICIONAR ISTO]: Inicializar o MediatR com Assembly Scanning
 // Dizemos ao MediatR para varrer o assembly (projeto) onde o "CreateSubscriptionCommand" está definido.
 // Ele vai encontrar automaticamente o Handler e registá-lo!
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateSubscriptionCommand).Assembly));
+
+builder.Services.AddAuthorization();
+
+// 1. Extraímos a string da chave secreta que escreveste no teu appsettings.json
+var jwtSecret = builder.Configuration["JwtSettings:Secret"]
+                ?? throw new InvalidOperationException("A chave JWT Secret não foi configurada.");
+
+// Transformamos a string de texto cru em bytes na memória RAM
+var keyBytes = Encoding.UTF8.GetBytes(jwtSecret);
+
+// 2. Ensinamos o .NET Core a ativar o pipeline de autenticação do JWT Bearer
+builder.Services.AddAuthentication(options =>
+{
+    // Definimos que o padrão de segurança da API será o Bearer Token
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    // Configuramos as regras estritas de validação do Token
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true, // Força o .NET a validar a assinatura com a nossa chave simétrica
+        IssuerSigningKey = new SymmetricSecurityKey(keyBytes), // Injeta a nossa Symmetric Security Key baseada nos bytes
+
+        ValidateIssuer = false,   // Por agora desativamos a validação do emissor (quem gerou)
+        ValidateAudience = false, // Por agora desativamos a validação do recetor (quem consome)
+        ClockSkew = TimeSpan.Zero // Remove a tolerância de tempo padrão de 5 minutos para expiração do token
+    };
+});
 
 
 var app = builder.Build();
@@ -50,6 +88,14 @@ app.UseHttpsRedirection();
 app.MapGet("/api/health", () => Results.Ok(new { Status = "Healthy", Timestamp = DateTime.UtcNow }))
    .WithName("GetHealth");
 
+// [ORDEM CORRETA]: A segurança monta a barreira primeiro
+app.UseAuthentication(); // 1. Quem és tu?
+app.UseAuthorization();  // 2. O que podes fazer?
+
+// [ORDEM CORRETA]: As rotas do negócio só são ativadas se passarem a barreira anterior
 app.MapSubscriptionEndpoints();
 
 app.Run();
+
+
+
