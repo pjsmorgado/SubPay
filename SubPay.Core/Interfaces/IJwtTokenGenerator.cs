@@ -1,7 +1,9 @@
-﻿namespace SubPay.Core.Interfaces;
+﻿using SubPay.Core.Entities;
+
+namespace SubPay.Core.Interfaces;
 
 public interface IJwtTokenGenerator
 {
-    string GenerateToken(string email);
+    string GenerateToken(User user);
 }
 

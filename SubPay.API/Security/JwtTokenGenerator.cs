@@ -1,4 +1,5 @@
 ﻿using Microsoft.IdentityModel.Tokens;
+using SubPay.Core.Entities;
 using SubPay.Core.Interfaces;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -15,7 +16,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         _configuration = configuration;
     }
 
-    public string GenerateToken(string email)
+    public string GenerateToken(User user)
     {
         // 1. Lemos a mesma chave secreta que o Program.cs usa para validar
         var secretKey = _configuration["JwtSettings:Secret"]
@@ -27,8 +28,9 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         // 2. Os Claims são as "afirmações" ou dados que vão embutidos dentro do Token (Payload)
         var claims = new[]
         {
-            new Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Email, email),
-            new Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()) // ID único do Token
+            new Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Email, user.Email),
+            new Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()), // ID único do Token
+            new Claim(ClaimTypes.Role, user.Role)
         };
 
         // 3. O construtor do Token Criptográfico (Expira em 1 hora e usa TimeSpan.Zero para o relógio)

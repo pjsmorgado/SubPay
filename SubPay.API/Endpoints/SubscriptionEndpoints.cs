@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using SubPay.Core.Features.Security;
 using SubPay.Core.Features.Subscriptions;
+using SubPay.Core.Features.Users.Commands;
 using System.Text.RegularExpressions;
 
 
@@ -14,7 +15,7 @@ public static class SubscriptionEndpoints
     {
         // Termo Técnico: Route Grouping. Criamos um grupo com o prefixo comum.
         // Assim, todas as rotas aqui dentro herdam automaticamente o "/api/subscriptions"
-        var group_v1 = app.MapGroup("/api/v1/subscriptions");
+        var group_v1 = app.MapGroup("/api/v1/subscriptions").WithTags("Subscriptions");
 
 
         // Mapeamos o POST. Como o grupo já tem o caminho, a rota aqui é apenas "/"
@@ -46,14 +47,15 @@ public static class SubscriptionEndpoints
             .WithName("ChangeSubscriptionPlan");
 
         group_v1.MapDelete("/{Id}", DeleteSubscription)
-            .WithName("DeleteSubscription").RequireAuthorization();
+            .WithName("DeleteSubscription").RequireAuthorization(policy => policy.RequireRole("Admin"));
 
         group_v1.MapPost("/login", Login).WithName("Login");
 
-        var group_v2 = app.MapGroup("/api/v2/subscriptions");
 
-        group_v2.MapGet("/", ImOkWithV2Subscription)
-            .WithName("ImOkWithV2Subscription");
+        var group_v2 = app.MapGroup("/api/v2/users").WithTags("Users");
+
+        group_v2.MapPost("/register", CreateUser)
+            .WithName("CreateUser");
     }
 
     private static async Task<IResult> Login(LoginCommand command, IMediator mediator)
@@ -228,8 +230,25 @@ public static class SubscriptionEndpoints
         return Results.Ok("Subscricao removida com sucesso.");
     }
 
-    private static IResult ImOkWithV2Subscription()
+    private static async Task<IResult> CreateUser(RegisterUserCommand command, IMediator mediator)
     {
-        return Results.Ok("Estou a funcionar com a Versao 2.");
+        // Validação básica defensiva nas propriedades do comando
+        //if (string.IsNullOrWhiteSpace(command.Email)) return Results.BadRequest(new { Message = "Dados inválidos. O email é obrigatório." });
+        //if (string.IsNullOrWhiteSpace(command.Name)) return Results.BadRequest(new { Message = "Dados inválidos. O Nome é obrigatório." });
+        //if (string.IsNullOrWhiteSpace(command.Password)) return Results.BadRequest(new { Message = "Dados inválidos. A Password é obrigatória." });
+
+        //const string pattern =
+        //    @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+
+        //bool emailIsValid = Regex.IsMatch(command.Email, pattern);
+
+        //if (!emailIsValid) return Results.BadRequest(new { Message = "Introduza um email válido." });
+
+        // Enviamos o comando para o "aeroporto" do MediatR. 
+        // Ele vai procurar o Handler que criaste no Core de forma 100% automática!
+        var userId = await mediator.Send(command);
+
+        // Devolvemos o estado 201 Created com o ID gerado pelo repositório
+        return Results.Created($"/api/v2/users/{userId}", new { Id = userId });
     }
 }

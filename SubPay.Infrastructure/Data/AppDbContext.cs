@@ -11,4 +11,6 @@ public class AppDbContext : DbContext
 
     // Isto diz ao EF Core para criar uma tabela chamada "Subscriptions" baseada na nossa entidade
     public DbSet<Subscription> Subscriptions { get; set; }
+
+    public DbSet<User> Users { get; set; }
 }

@@ -1,14 +1,20 @@
+using FluentValidation;
+using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using SubPay.API.Endpoints;
+using SubPay.API.Middlewares;
 using SubPay.API.Security;
-using SubPay.Core.Features.Subscriptions;
+using SubPay.Core.Common;
+using SubPay.Core.Features.Users;
+using SubPay.Core.Features.Users.Commands;
 using SubPay.Core.Interfaces;
+using SubPay.Infraestructure.Security;
 using SubPay.Infrastructure.Data;
 using SubPay.Infrastructure.Repositories;
 using System.Text;
-
 
 var builder = WebApplication.CreateBuilder(args);//Carrega automaticamente as configuracoes o appsettings.json
 
@@ -45,6 +51,33 @@ builder.Services.AddSwaggerGen(options =>
             Array.Empty<string>()
         }
     });
+
+    // 3. Documento da Versão 1
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Version = "v1",
+        Title = "SubPay API - V1",
+        Description = "API para gestão de subscrições e utilizadores"
+    });
+
+    // 4. Documento da Versão 2
+    options.SwaggerDoc("v2", new OpenApiInfo
+    {
+        Version = "v2",
+        Title = "SubPay API - V2",
+        Description = "API para gestão de subscrições e utilizadores"
+    });
+
+    // 5. O Filtro Inteligente para Minimal APIs (Substitui o teu antigo por este)
+    options.DocInclusionPredicate((docName, apiDesc) =>
+    {
+        // Vamos buscar o caminho do URL da rota (ex: "api/v1/subscriptions")
+        var relativePath = apiDesc.RelativePath ?? "";
+
+        // Se o documento atual for "v1", a rota só entra se o URL contiver "/api/v1/"
+        // Se o documento atual for "v2", a rota só entra se o URL contiver "/api/v2/"
+        return relativePath.Contains($"api/{docName}/");
+    });
 });
 
 // ==========================================
@@ -54,7 +87,7 @@ builder.Services.AddSwaggerGen(options =>
 // 2. Registar o EF Core (Já tinhas)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString, b => b.MigrationsAssembly("SubPay.API")));
+    options.UseSqlServer(connectionString, b => b.MigrationsAssembly("SubPay.Infrastructure")));
 
 // [ADICIONAR ISTO]: Registar o Repositório do Padrão DDD
 // Usamos "AddScoped" porque queremos que uma nova instância do repositório seja criada por cada requisição HTTP
@@ -63,11 +96,36 @@ builder.Services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
 // Registamos o gerador de tokens para o Handler do MediatR conseguir utilizá-lo
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+builder.Services.AddScoped<IPasswordService, PasswordService>();
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 
 // [ADICIONAR ISTO]: Inicializar o MediatR com Assembly Scanning
 // Dizemos ao MediatR para varrer o assembly (projeto) onde o "CreateSubscriptionCommand" está definido.
 // Ele vai encontrar automaticamente o Handler e registá-lo!
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateSubscriptionCommand).Assembly));
+//builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateSubscriptionCommand).Assembly));
+
+// 2. A CORREÇÃO: Regista o Behavior de forma nativa e limpa dentro do AddMediatR
+builder.Services.AddMediatR(cfg =>
+{
+    // Regista os Handlers do teu Assembly
+    cfg.RegisterServicesFromAssembly(typeof(RegisterUserCommand).Assembly);
+
+    // ESTA LINHA: Adiciona o teu comportamento global de validação nativamente
+    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+});
+
+// Regista todos os validadores que herdam de AbstractValidator dentro do Assembly do Core
+builder.Services.AddValidatorsFromAssembly(typeof(RegisterUserCommandValidator).Assembly);
+
+// Regista o comportamento de pipeline no MediatR
+//builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+
+
 
 builder.Services.AddAuthorization();
 
@@ -102,6 +160,8 @@ builder.Services.AddAuthentication(options =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+
 // 3. Ativar o Swagger no ambiente de Desenvolvimento
 if (app.Environment.IsDevelopment())
 {
@@ -109,7 +169,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "SubPay.API v1");
+        c.SwaggerEndpoint("/swagger/v2/swagger.json", "SubPay.API v2");
     });
+
 }
 
 app.UseHttpsRedirection();
@@ -124,6 +186,7 @@ app.UseAuthorization();  // 2. O que podes fazer?
 
 // [ORDEM CORRETA]: As rotas do negócio só são ativadas se passarem a barreira anterior
 app.MapSubscriptionEndpoints();
+
 
 app.Run();
 

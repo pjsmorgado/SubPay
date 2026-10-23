@@ -1,5 +1,6 @@
 ﻿
 using MediatR;
+using SubPay.Core.Entities;
 using SubPay.Core.Interfaces;
 
 namespace SubPay.Core.Features.Security;
@@ -14,16 +15,27 @@ public class LoginCommandHandle : IRequestHandler<LoginCommand, string?>
     {
         _jwtTokenGenerator = jwtTokenGenerator;
     }
-    public async Task<string?> Handle(LoginCommand command, CancellationToken cancellation)
+    public Task<string?> Handle(LoginCommand command, CancellationToken cancellation)
     {
 
-        if (string.IsNullOrWhiteSpace(command.Email) || string.IsNullOrWhiteSpace(command.Password)) return null;
+        if (string.IsNullOrWhiteSpace(command.Email) || string.IsNullOrWhiteSpace(command.Password)) return Task.FromResult<string?>(null);
+
+
 
         if (command.Email == "paulo@subpay.com" && command.Password == "Senha123!")
-            return _jwtTokenGenerator.GenerateToken(command.Email);
+        {
+            var userMock = new User(
+                name: "Paulo",
+                email: command.Email,
+                passwordHash: "hash_mock_aqui",
+                passwordSalt: "salt_mock_aqui"
+            );
 
+            var token = _jwtTokenGenerator.GenerateToken(userMock);
+            return Task.FromResult<string?>(token);
+        }
 
-        return null;
+        return Task.FromResult<string?>(null);
     }
 
 
