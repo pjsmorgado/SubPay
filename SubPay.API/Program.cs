@@ -186,6 +186,7 @@ app.UseAuthorization();  // 2. O que podes fazer?
 
 // [ORDEM CORRETA]: As rotas do negócio só são ativadas se passarem a barreira anterior
 app.MapSubscriptionEndpoints();
+app.MapUserEndpoints();
 
 
 app.Run();
