@@ -21,8 +21,8 @@ public static class SubscriptionEndpoints
         group_v1.MapPost("/", CreateSubscriptionV1)
              .WithName("CreateSubscriptionV1");
 
-        group_v1.MapGet("/", GetAllSubscriptions)
-            .WithName("GetAllSubscriptions");
+        group_v1.MapGet("/", GetAllSubscriptionsV1)
+            .WithName("GetAllSubscriptionsV1");
 
         group_v1.MapGet("/{Id}", GetSubscriptionById)
             .WithName("GetSubscriptionById");
@@ -53,6 +53,9 @@ public static class SubscriptionEndpoints
 
         group_v2.MapPost("/", CreateSubscriptionV2)
            .WithName("CreateSubscriptionV2");
+
+        group_v2.MapGet("/", GetAllSubscriptionsV2)
+    .WithName("GetAllSubscriptionsV2");
     }
 
     public record ChangePlanRequest(SubscriptionPlanType PlanType, decimal Amount);
@@ -100,7 +103,7 @@ public static class SubscriptionEndpoints
         return Results.Created($"/api/v2/subscriptions/{subscriptionId}", new { Id = subscriptionId });
     }
 
-    private static async Task<IResult> GetAllSubscriptions(IMediator mediator)
+    private static async Task<IResult> GetAllSubscriptionsV1(IMediator mediator)
     {
         var query = new GetAllSubscriptionsQuery();
 
@@ -109,6 +112,12 @@ public static class SubscriptionEndpoints
         return Results.Ok(Subscriptions);
     }
 
+    private static async Task<IResult> GetAllSubscriptionsV2([AsParameters] GetAllSubscriptionsQuery getAllSubscriptionsQuery, IMediator mediator)
+    {
+        var Subscriptions = await mediator.Send(getAllSubscriptionsQuery);
+
+        return Results.Ok(Subscriptions);
+    }
     private static async Task<IResult> GetSubscriptionById(Guid id, IMediator mediator)
     {
         if (id == Guid.Empty) return Results.BadRequest(new { Message = "Dados inválidos. O Id da subscrição é obrigatório." });

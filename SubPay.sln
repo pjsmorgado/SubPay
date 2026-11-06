@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubPay.Core", "SubPay.Core\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubPay.Infrastructure", "SubPay.Infrastructure\SubPay.Infrastructure.csproj", "{6556BF70-78D6-3CA1-F5A3-B7E97BFFD677}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubPay.Core.Tests", "SubPay.Core.Tests\SubPay.Core.Tests.csproj", "{BE73AC74-77ED-47B1-B721-56A8FBD31445}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{6556BF70-78D6-3CA1-F5A3-B7E97BFFD677}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6556BF70-78D6-3CA1-F5A3-B7E97BFFD677}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6556BF70-78D6-3CA1-F5A3-B7E97BFFD677}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BE73AC74-77ED-47B1-B721-56A8FBD31445}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BE73AC74-77ED-47B1-B721-56A8FBD31445}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BE73AC74-77ED-47B1-B721-56A8FBD31445}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BE73AC74-77ED-47B1-B721-56A8FBD31445}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

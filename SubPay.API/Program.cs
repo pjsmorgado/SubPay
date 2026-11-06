@@ -74,8 +74,8 @@ builder.Services.AddSwaggerGen(options =>
         // Vamos buscar o caminho do URL da rota (ex: "api/v1/subscriptions")
         var relativePath = apiDesc.RelativePath ?? "";
 
-        // Se o documento atual for "v1", a rota só entra se o URL contiver "/api/v1/"
-        // Se o documento atual for "v2", a rota só entra se o URL contiver "/api/v2/"
+        // Se o documento atual ser "v1", a rota só entra se o URL contiver "/api/v1/"
+        // Se o documento atual ser "v2", a rota só entra se o URL contiver "/api/v2/"
         return relativePath.Contains($"api/{docName}/");
     });
 });
@@ -124,8 +124,15 @@ builder.Services.AddValidatorsFromAssembly(typeof(RegisterUserCommandValidator).
 
 // Regista o comportamento de pipeline no MediatR
 //builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
-
-
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("SubPayCorsPolicy", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:4200")
+            .AllowAnyMethod()   // Permite GET, POST, PUT, DELETE, etc.
+            .AllowAnyHeader();  // Permite Authorization, Content-Type, etc.
+    });
+});
 
 builder.Services.AddAuthorization();
 
@@ -133,7 +140,7 @@ builder.Services.AddAuthorization();
 var jwtSecret = builder.Configuration["JwtSettings:Secret"]
                 ?? throw new InvalidOperationException("A chave JWT Secret não foi configurada.");
 
-// Transformamos a string de texto cru em bytes na memória RAM
+// Transformamos a string de texto cru em bytes na memória R        AM
 var keyBytes = Encoding.UTF8.GetBytes(jwtSecret);
 
 // 2. Ensinamos o .NET Core a ativar o pipeline de autenticação do JWT Bearer
@@ -160,6 +167,7 @@ builder.Services.AddAuthentication(options =>
 
 var app = builder.Build();
 
+
 app.UseExceptionHandler();
 
 // 3. Ativar o Swagger no ambiente de Desenvolvimento
@@ -176,20 +184,42 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// 4. Criar um endpoint básico para o Swagger ter conteúdo para renderizar
-app.MapGet("/api/health", () => Results.Ok(new { Status = "Healthy", Timestamp = DateTime.UtcNow }))
-   .WithName("GetHealth");
+
+// 2. O CORS tem de estar AQUI! 
+// Porquê? Porque os pedidos "OPTIONS" têm de ser respondidos ANTES de baterem na autenticação!
+app.UseCors("SubPayCorsPolicy");
 
 // [ORDEM CORRETA]: A segurança monta a barreira primeiro
 app.UseAuthentication(); // 1. Quem és tu?
 app.UseAuthorization();  // 2. O que podes fazer?
+
+
+// 4. Criar um endpoint básico para o Swagger ter conteúdo para renderizar
+app.MapGet("/api/health", () => Results.Ok(new { Status = "Healthy", Timestamp = DateTime.UtcNow }))
+   .WithName("GetHealth");
 
 // [ORDEM CORRETA]: As rotas do negócio só são ativadas se passarem a barreira anterior
 app.MapSubscriptionEndpoints();
 app.MapUserEndpoints();
 
 
+
+
 app.Run();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

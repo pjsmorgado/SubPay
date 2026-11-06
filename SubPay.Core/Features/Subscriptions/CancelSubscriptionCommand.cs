@@ -19,13 +19,7 @@ public class CancelSubscriptionCommandHandler : IRequestHandler<CancelSubscripti
 
         if (subscription == null) return false;
 
-        //if (!subscription.IsActive) return false;
-
-        //subscription.IsActive = false;
-
-        bool WasCanceledWithSucess = subscription.Cancel();
-
-        if (!WasCanceledWithSucess) return false;
+        subscription.Cancel();
 
         await _subscriptionRepository.SaveChangesAsync(cancellationToken);
 

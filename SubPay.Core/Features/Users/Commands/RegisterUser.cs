@@ -30,7 +30,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, G
         User user = new(request.Name, request.Email, hash, salt);
 
         await _userRepository.AddAsync(user, cancellationToken);
-        await _userRepository.SaveContextAsync(cancellationToken);
+
 
 
         return user.Id;

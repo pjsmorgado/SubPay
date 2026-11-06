@@ -1,12 +1,22 @@
 ﻿using MediatR;
-using SubPay.Core.Entities;
+using SubPay.Core.Common;
+using SubPay.Core.Enums;
 using SubPay.Core.Interfaces; // <-- Usamos a nova interface
 
 namespace SubPay.Core.Features.Subscriptions;
 
-public class GetAllSubscriptionsQuery : IRequest<IEnumerable<Subscription>> { }
 
-public class GetAllSubscriptionsQueryHandler : IRequestHandler<GetAllSubscriptionsQuery, IEnumerable<Subscription>>
+public record SubscriptionSummaryDto(Guid Id,
+    string CustomerName,
+    SubscriptionPlanType PlanType,
+    SubscriptionStatus Status,
+    decimal Amount,
+    string Currency,
+    DateTime EndDate);
+
+public record GetAllSubscriptionsQuery(int PageNumber = 1, int PageSize = 10) : IRequest<PagedResult<SubscriptionSummaryDto>>;
+
+public class GetAllSubscriptionsQueryHandler : IRequestHandler<GetAllSubscriptionsQuery, PagedResult<SubscriptionSummaryDto>>
 {
     private readonly ISubscriptionRepository _repository;
     public GetAllSubscriptionsQueryHandler(ISubscriptionRepository repository)
@@ -14,9 +24,9 @@ public class GetAllSubscriptionsQueryHandler : IRequestHandler<GetAllSubscriptio
         _repository = repository;
     }
 
-    public async Task<IEnumerable<Subscription>> Handle(GetAllSubscriptionsQuery request, CancellationToken cancellationToken)
+    public async Task<PagedResult<SubscriptionSummaryDto>> Handle(GetAllSubscriptionsQuery request, CancellationToken cancellationToken)
     {
-        return await _repository.GetAllAsync(cancellationToken);
+        return await _repository.GetAllAsync(request.PageNumber, request.PageSize, cancellationToken);
     }
 }
 

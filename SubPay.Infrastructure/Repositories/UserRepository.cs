@@ -16,11 +16,12 @@ public class UserRepository : IUserRepository
     public async Task AddAsync(User user, CancellationToken cancellation)
     {
         await _context.Users.AddAsync(user, cancellation);
+        await SaveContextAsync(cancellation);
     }
 
     public async Task<bool> ExistByEmailAsync(string email, CancellationToken cancellation)
     {
-        return await _context.Users.AnyAsync(e => e.Email == email, cancellation);
+        return await _context.Users.AsNoTracking().AnyAsync(e => e.Email == email, cancellation);
     }
 
     public async Task SaveContextAsync(CancellationToken cancellation)

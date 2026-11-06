@@ -1,4 +1,6 @@
-﻿using SubPay.Core.Entities;
+﻿using SubPay.Core.Common;
+using SubPay.Core.Entities;
+using SubPay.Core.Features.Subscriptions;
 
 namespace SubPay.Core.Interfaces;
 
@@ -7,7 +9,7 @@ public interface ISubscriptionRepository
     Task<Guid> AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
     // [ADICIONAR ISTO]: O contrato para ir buscar todas as subscrições da base de dados
-    Task<IEnumerable<Subscription>> GetAllAsync(CancellationToken cancellationToken);
+    Task<PagedResult<SubscriptionSummaryDto>> GetAllAsync(int pageNumber, int pageSize, CancellationToken cancellationToken);
 
     Task<Subscription?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 

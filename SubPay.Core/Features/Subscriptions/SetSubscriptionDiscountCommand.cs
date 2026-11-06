@@ -16,18 +16,15 @@ public class SetSubscriptionDiscountCommandHandler : IRequestHandler<SetSubscrip
 
     public async Task<bool> Handle(SetSubscriptionDiscountCommand command, CancellationToken cancellationToken)
     {
-        if (command.Id == Guid.Empty || command.DiscountAmount <= 0) return false;
+        if (command.Id == Guid.Empty) return false;
 
         var subscription = await _subscriptionRepository.GetForUpdateAsync(command.Id, cancellationToken);
 
         if (subscription == null) return false;
 
-        if (!subscription.IsActive) return false;
+        if (subscription.Status is not Enums.SubscriptionStatus.Ativa) return false;
 
-        if (subscription.Amount <= command.DiscountAmount) return false;
-
-        subscription.Amount -= command.DiscountAmount;
-
+        subscription.ApplyDiscount(command.DiscountAmount);
         await _subscriptionRepository.SaveChangesAsync(cancellationToken);
 
         return true;
