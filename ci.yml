@@ -1,0 +1,36 @@
+name: SubPay Continuous Integration (CI)
+
+# 1. Quando é que o robô acorda? (Triggers)
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+# 2. O que é que o robô vai fazer? (Jobs)
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest # Levanta uma máquina Linux limpa nos servidores da GitHub
+
+    steps:
+    # Passo 1: Descarregar o teu código
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    # Passo 2: Instalar o .NET 8
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    # Passo 3: Restaurar pacotes NuGet
+    - name: Restore Dependencies
+      run: dotnet restore
+
+    # Passo 4: Compilar a Solução em Release
+    - name: Build Solution
+      run: dotnet build --no-restore --configuration Release
+
+    # Passo 5: Correr os 11 Testes Automáticos
+    - name: Run Automated Unit Tests
+      run: dotnet test --no-build --configuration Release --verbosity normal
