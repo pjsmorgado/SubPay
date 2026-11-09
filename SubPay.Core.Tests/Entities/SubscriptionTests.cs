@@ -93,7 +93,7 @@ namespace SubPay.Core.Tests.Entities
 
             subscription.ApplyDiscount(20m);
 
-            subscription.Amount.Should().Be(90m);
+            subscription.Amount.Should().Be(80m);
         }
 
         [Fact]
