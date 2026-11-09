@@ -63,7 +63,7 @@ namespace SubPay.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Subscriptions");
+                    b.ToTable("Subscriptions", (string)null);
                 });
 
             modelBuilder.Entity("SubPay.Core.Entities.User", b =>

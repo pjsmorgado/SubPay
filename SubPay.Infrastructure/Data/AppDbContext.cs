@@ -13,4 +13,14 @@ public class AppDbContext : DbContext
     public DbSet<Subscription> Subscriptions { get; set; }
 
     public DbSet<User> Users { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // O TRUQUE DE ARQUITETO: Assembly Scanning para configurações!
+        // Ele varre a Infrastructure e regista automaticamente TODAS as classes
+        // que implementem IEntityTypeConfiguration, agora e no futuro!
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
 }
