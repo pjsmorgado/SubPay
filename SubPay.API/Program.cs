@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Serilog;
 using SubPay.API.Endpoints;
 using SubPay.API.Middlewares;
 using SubPay.API.Security;
@@ -18,6 +19,10 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);//Carrega automaticamente as configuracoes o appsettings.json
 
+builder.Services.AddSerilog((services, configuration) =>
+    {
+        configuration.ReadFrom.Configuration(builder.Configuration);
+    });
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -51,6 +56,9 @@ builder.Services.AddSwaggerGen(options =>
             Array.Empty<string>()
         }
     });
+
+
+
 
     // 3. Documento da Versão 1
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -186,6 +194,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseSerilogRequestLogging();
+
+// O nosso rastreador de transações:
+app.UseMiddleware<CorrelationIdMiddleware>();
 
 // 2. O CORS tem de estar AQUI! 
 // Porquê? Porque os pedidos "OPTIONS" têm de ser respondidos ANTES de baterem na autenticação!
