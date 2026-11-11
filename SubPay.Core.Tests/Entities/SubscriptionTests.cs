@@ -108,5 +108,6 @@ namespace SubPay.Core.Tests.Entities
             act.Should().Throw<InvalidOperationException>().WithMessage("O desconto não pode ser igual ou superior ao valor da subscrição.");
         }
 
+
     }
 }

@@ -56,12 +56,16 @@ public static class SubscriptionEndpoints
 
         group_v2.MapGet("/", GetAllSubscriptionsV2)
     .WithName("GetAllSubscriptionsV2");
+
+        group_v2.MapGet("/metrics", GetSubscriptionMetrics)
+            .WithName("GetSubscriptionMetrics");
     }
 
     public record ChangePlanRequest(SubscriptionPlanType PlanType, decimal Amount);
     public record UpdateEmailRequest(string Email);
     public record ApplyDiscountRequest(decimal DiscountAmount);
     public record UpdateAmountRequest(decimal Amount);
+
 
     // Contrato de Entrada Legado (V1)
     public record CreateSubscriptionV1Request(string CustomerName, string Email, decimal Amount, string Currency);
@@ -101,6 +105,13 @@ public static class SubscriptionEndpoints
 
         // Devolvemos o estado 201 Created com o ID gerado pelo repositório
         return Results.Created($"/api/v2/subscriptions/{subscriptionId}", new { Id = subscriptionId });
+    }
+
+    private static async Task<IResult> GetSubscriptionMetrics(IMediator mediator)
+    {
+        var query = new GetSubscriptionMetricsQuery();
+        var metrics = await mediator.Send(query);
+        return Results.Ok(metrics);
     }
 
     private static async Task<IResult> GetAllSubscriptionsV1(IMediator mediator)

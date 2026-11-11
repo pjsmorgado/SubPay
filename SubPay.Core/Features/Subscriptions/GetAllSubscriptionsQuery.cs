@@ -18,8 +18,8 @@ public record GetAllSubscriptionsQuery(int PageNumber = 1, int PageSize = 10) : 
 
 public class GetAllSubscriptionsQueryHandler : IRequestHandler<GetAllSubscriptionsQuery, PagedResult<SubscriptionSummaryDto>>
 {
-    private readonly ISubscriptionRepository _repository;
-    public GetAllSubscriptionsQueryHandler(ISubscriptionRepository repository)
+    private readonly ISubscriptionReadRepository _repository;
+    public GetAllSubscriptionsQueryHandler(ISubscriptionReadRepository repository)
     {
         _repository = repository;
     }

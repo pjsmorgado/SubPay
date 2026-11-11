@@ -1,5 +1,4 @@
 ﻿using MediatR;
-using SubPay.Core.Entities;
 using SubPay.Core.Interfaces;
 
 namespace SubPay.Core.Features.Subscriptions;
@@ -11,18 +10,18 @@ namespace SubPay.Core.Features.Subscriptions;
 //    public GetSubscriptionByIdQuery(Guid id) => Id = id;
 
 //}
-public record GetSubscriptionByIdQuery(Guid Id) : IRequest<Subscription?>;
+public record GetSubscriptionByIdQuery(Guid Id) : IRequest<SubscriptionSummaryDto?>;
 
-public class GetSubscriptionByIdQueryHandler : IRequestHandler<GetSubscriptionByIdQuery, Subscription?>
+public class GetSubscriptionByIdQueryHandler : IRequestHandler<GetSubscriptionByIdQuery, SubscriptionSummaryDto?>
 {
-    private readonly ISubscriptionRepository _repository;
+    private readonly ISubscriptionReadRepository _repository;
 
-    public GetSubscriptionByIdQueryHandler(ISubscriptionRepository repository)
+    public GetSubscriptionByIdQueryHandler(ISubscriptionReadRepository repository)
     {
         _repository = repository;
     }
 
-    public async Task<Subscription?> Handle(GetSubscriptionByIdQuery request, CancellationToken cancellationToken)
+    public async Task<SubscriptionSummaryDto?> Handle(GetSubscriptionByIdQuery request, CancellationToken cancellationToken)
     {
         return await _repository.GetByIdAsync(request.Id, cancellationToken);
     }

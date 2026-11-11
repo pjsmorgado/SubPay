@@ -93,6 +93,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Usamos "AddScoped" porque queremos que uma nova instância do repositório seja criada por cada requisição HTTP
 builder.Services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
 
+builder.Services.AddScoped<ISubscriptionReadRepository, SubscriptionReadRepository>();
+
 // Registamos o gerador de tokens para o Handler do MediatR conseguir utilizá-lo
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
