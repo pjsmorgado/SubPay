@@ -1,7 +1,9 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
@@ -17,8 +19,30 @@ using SubPay.Infrastructure.Data;
 using SubPay.Infrastructure.Repositories;
 using SubPay.Infrastructure.Services;
 using System.Text;
+using System.Text.Json;
+
+
 
 var builder = WebApplication.CreateBuilder(args);//Carrega automaticamente as configuracoes o appsettings.json
+
+var defaultConnection = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("DefaultConnection não encontrada.");
+
+var redisConnection = builder.Configuration.GetConnectionString("Redis") ?? throw new InvalidOperationException("Redis connection string não encontrada.");
+
+builder.Services.AddHealthChecks()
+    // 1. Sonda de Liveness (Self-check do processo C# sem tocar na rede)
+    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: new[] { "live" })
+    // 2. Sonda de Readiness (Valida conexão física ao SQL Server no Docker/Azure)
+    .AddSqlServer(
+        connectionString: defaultConnection,
+        name: "sqlserver",
+        tags: new[] { "ready" })
+
+    // 3. Sonda de Readiness (Dispara um PING ao contentor do Redis)
+    .AddRedis(
+        redisConnectionString: redisConnection,
+        name: "redis",
+        tags: new[] { "ready" });
 
 builder.Services.AddSerilog((services, configuration) =>
     {
@@ -219,19 +243,49 @@ app.UseAuthentication(); // 1. Quem és tu?
 app.UseAuthorization();  // 2. O que podes fazer?
 
 
-// 4. Criar um endpoint básico para o Swagger ter conteúdo para renderizar
-app.MapGet("/api/health", () => Results.Ok(new { Status = "Healthy", Timestamp = DateTime.UtcNow }))
-   .WithName("GetHealth");
+// 1. Sonda de Liveness (Rápida, sem I/O de rede - usada pelo Auto-Heal para saber se o processo vive)
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("live")
+});
+
+// 2. Sonda de Readiness (Completa - usada pelo Load Balancer para saber se pode enviar clientes)
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = WriteHealthCheckResponse
+});
 
 // [ORDEM CORRETA]: As rotas do negócio só são ativadas se passarem a barreira anterior
 app.MapSubscriptionEndpoints();
 app.MapUserEndpoints();
 
 
+static Task WriteHealthCheckResponse(HttpContext context, HealthReport report)
+{
+    context.Response.ContentType = "application/json";
+
+    var response = new
+    {
+        status = report.Status.ToString(),
+        totalDuration = $"{report.TotalDuration.TotalMilliseconds:F2} ms",
+        dependencies = report.Entries.Select(e => new
+        {
+            component = e.Key,
+            status = e.Value.Status.ToString(),
+            duration = $"{e.Value.Duration.TotalMilliseconds:F2} ms",
+            description = e.Value.Description,
+            error = e.Value.Exception?.Message
+        })
+    };
+
+    return context.Response.WriteAsync(JsonSerializer.Serialize(response, new JsonSerializerOptions { WriteIndented = true }));
+}
+
+
 
 
 app.Run();
-
 
 
 
