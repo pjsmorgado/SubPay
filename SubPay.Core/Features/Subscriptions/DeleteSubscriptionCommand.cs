@@ -9,10 +9,12 @@ namespace SubPay.Core.Features.Subscriptions
     public class DeleteSubscriptionCommandHandler : IRequestHandler<DeleteSubscriptionCommand, bool>
     {
         private readonly ISubscriptionRepository _subscriptionRepository;
+        private readonly ICacheService _cacheService;
 
-        public DeleteSubscriptionCommandHandler(ISubscriptionRepository subscriptionRepository)
+        public DeleteSubscriptionCommandHandler(ISubscriptionRepository subscriptionRepository, ICacheService cacheService)
         {
             _subscriptionRepository = subscriptionRepository;
+            _cacheService = cacheService;
         }
 
         public async Task<bool> Handle(DeleteSubscriptionCommand command, CancellationToken cancellation)
@@ -24,6 +26,9 @@ namespace SubPay.Core.Features.Subscriptions
             if (susbscription == null) return false;
 
             await _subscriptionRepository.DeleteAsync(susbscription, cancellation);
+
+            // "Apaga a chave 'metrics' do Redis agora mesmo!"
+            await _cacheService.RemoveAsync("metrics", cancellation);
 
             return true;
         }

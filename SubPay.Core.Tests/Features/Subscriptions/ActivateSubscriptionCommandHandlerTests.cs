@@ -17,10 +17,11 @@ public class ActivateSubscriptionCommandHandlerTests
         var subscription = new Subscription("Paulo", "paulo@test.com", 100m, "EUR", SubscriptionPlanType.Mensal);
 
         var repository = Substitute.For<ISubscriptionRepository>();
+        var cacheService = Substitute.For<ICacheService>();
 
         repository.GetForUpdateAsync(subscriptionId, Arg.Any<CancellationToken>()).Returns(subscription);
 
-        var handler = new ActivateSubscriptionCommandHandler(repository);
+        var handler = new ActivateSubscriptionCommandHandler(repository, cacheService);
         var command = new ActivateSubscriptionCommand(subscriptionId);
 
         var result = await handler.Handle(command, CancellationToken.None);
@@ -30,6 +31,9 @@ public class ActivateSubscriptionCommandHandlerTests
         subscription.Status.Should().Be(SubscriptionStatus.Ativa);
 
         await repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        // Verifica se o cache foi limpo
+        await cacheService.Received(1).RemoveAsync("metrics", Arg.Any<CancellationToken>());
 
     }
 
@@ -42,14 +46,18 @@ public class ActivateSubscriptionCommandHandlerTests
 
         repository.GetForUpdateAsync(subscriptionId, Arg.Any<CancellationToken>()).Returns((Subscription?)null);
 
-        var handler = new ActivateSubscriptionCommandHandler(repository);
-        var commnad = new ActivateSubscriptionCommand(subscriptionId);
+        var cacheService = Substitute.For<ICacheService>();
+        var handler = new ActivateSubscriptionCommandHandler(repository, cacheService);
+        var command = new ActivateSubscriptionCommand(subscriptionId);
 
-        var result = await handler.Handle(commnad, CancellationToken.None);
+        var result = await handler.Handle(command, CancellationToken.None);
 
         result.Should().BeFalse();
 
         await repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        // Se a subscrição não existia, a cache NÃO DEVE ser invalidada desnecessariamente!
+        await cacheService.DidNotReceive().RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
 
 
     }

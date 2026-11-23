@@ -14,11 +14,13 @@ public record CreateSubscriptionCommand(
 public class CreateSubscriptionCommandHandler : IRequestHandler<CreateSubscriptionCommand, Guid>
 {
     private readonly ISubscriptionRepository _repository;
+    private readonly ICacheService _cacheService; // <-- Injetamos a interface de cache
 
     // Injetamos a abstração (interface) e não a implementação física (Dbcontext)
-    public CreateSubscriptionCommandHandler(ISubscriptionRepository repository)
+    public CreateSubscriptionCommandHandler(ISubscriptionRepository repository, ICacheService cacheService)
     {
         _repository = repository;
+        _cacheService = cacheService;
     }
 
     public async Task<Guid> Handle(CreateSubscriptionCommand request, CancellationToken cancellationToken)
@@ -33,6 +35,11 @@ public class CreateSubscriptionCommandHandler : IRequestHandler<CreateSubscripti
         );
 
         // Chamamos o repositório. O Handler não faz ideia que isto vai para o SQL Server!
-        return await _repository.AddAsync(subscription, cancellationToken);
+        var subscriptionId = await _repository.AddAsync(subscription, cancellationToken);
+
+        // "Apaga a chave 'metrics' do Redis agora mesmo!"
+        await _cacheService.RemoveAsync("metrics", cancellationToken);
+
+        return subscriptionId;
     }
 }

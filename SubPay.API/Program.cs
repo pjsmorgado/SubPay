@@ -15,6 +15,7 @@ using SubPay.Core.Interfaces;
 using SubPay.Infraestructure.Security;
 using SubPay.Infrastructure.Data;
 using SubPay.Infrastructure.Repositories;
+using SubPay.Infrastructure.Services;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);//Carrega automaticamente as configuracoes o appsettings.json
@@ -112,6 +113,16 @@ builder.Services.AddScoped<IPasswordService, PasswordService>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+// 1. Ensinamos o .NET a ligar o IDistributedCache ao container Docker do Redis
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration.GetConnectionString("Redis");
+    options.InstanceName = "SubPay_";
+});
+
+// 2. Registamos a nossa abstração tipada do Core
+builder.Services.AddScoped<ICacheService, RedisCacheService>();
 
 
 // [ADICIONAR ISTO]: Inicializar o MediatR com Assembly Scanning

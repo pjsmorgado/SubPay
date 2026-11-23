@@ -16,12 +16,13 @@ public class CreateSubscriptionCommandHandlerTests
 
         // Arrange
         var repository = Substitute.For<ISubscriptionRepository>();
+        var cacheService = Substitute.For<ICacheService>();
 
         //Act
         var command = new CreateSubscriptionCommand("Paulo", "paulo@test.com", 100m, "EUR", SubscriptionPlanType.Mensal);
         repository.AddAsync(Arg.Any<Subscription>(), Arg.Any<CancellationToken>()).Returns(expectedId);
 
-        var handler = new CreateSubscriptionCommandHandler(repository);
+        var handler = new CreateSubscriptionCommandHandler(repository, cacheService);
         var result = await handler.Handle(command, CancellationToken.None);
 
         //assert
@@ -34,6 +35,9 @@ public class CreateSubscriptionCommandHandlerTests
             s.Currency == command.Currency &&
             s.PlanType == command.Plantype
         ), Arg.Any<CancellationToken>());
+
+        // Verifica se o cache foi limpo
+        await cacheService.Received(1).RemoveAsync("metrics", Arg.Any<CancellationToken>());
 
     }
 
