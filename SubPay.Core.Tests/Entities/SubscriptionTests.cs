@@ -108,6 +108,18 @@ namespace SubPay.Core.Tests.Entities
             act.Should().Throw<InvalidOperationException>().WithMessage("O desconto não pode ser igual ou superior ao valor da subscrição.");
         }
 
+        [Fact]
+        public void Expire_WhenSubscriptionEndDateIsInFuture_ShouldThrowInvalidOperationException()
+        {
+            var subscription = new Subscription("Paulo", "paulo@test.com", 100m, "EUR", SubscriptionPlanType.Mensal);
+            subscription.Activate();
+
+            Action act = () => subscription.Expire();
+
+            act.Should().Throw<InvalidOperationException>().WithMessage("A subscrição ainda se encontra dentro do periodo de validade.");
+
+        }
+
 
     }
 }

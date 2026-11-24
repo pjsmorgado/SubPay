@@ -74,6 +74,23 @@ namespace SubPay.Core.Entities
 
         }
 
+        public void Expire()
+        {
+            if (Status is SubscriptionStatus.Expirada)
+                throw new InvalidOperationException("A subscrição já se encontra expirada.");
+
+            if (Status is SubscriptionStatus.Cancelada)
+                throw new InvalidOperationException("Uma subscrição cancelada não pode expirar.");
+
+            if (Status is not SubscriptionStatus.Ativa)
+                throw new InvalidOperationException("Apenas subscrições ativas podem expirar.");
+
+            if (DateTime.UtcNow < EndDate)
+                throw new InvalidOperationException("A subscrição ainda se encontra dentro do periodo de validade.");
+
+            Status = SubscriptionStatus.Expirada;
+        }
+
         private static DateTime CalculateEndDate(DateTime startDate, SubscriptionPlanType planType)
         {
             return planType switch
