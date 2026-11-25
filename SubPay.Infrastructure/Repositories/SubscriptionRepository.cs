@@ -41,5 +41,12 @@ public class SubscriptionRepository : ISubscriptionRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-
+    public async Task<IReadOnlyList<Subscription>> GetOverdueSubscriptionsAsync(CancellationToken cancellationToken)
+    {
+        // Trazemos apenas subscrições que continuam 'Ativas' mas cuja data já passou!
+        // (Repara: SEM AsNoTracking, porque queremos que o EF Core grave as alterações)
+        return await _context.Subscriptions
+            .Where(f => f.Status == Core.Enums.SubscriptionStatus.Ativa && f.EndDate <= DateTime.UtcNow)
+            .ToListAsync(cancellationToken);
+    }
 }

@@ -12,5 +12,7 @@ public interface ISubscriptionRepository
 
     Task DeleteAsync(Subscription subscription, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Subscription>> GetOverdueSubscriptionsAsync(CancellationToken cancellationToken);
+
 
 }

@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Quartz;
 using Serilog;
 using SubPay.API.Endpoints;
 using SubPay.API.Middlewares;
@@ -14,9 +15,10 @@ using SubPay.Core.Common;
 using SubPay.Core.Features.Users;
 using SubPay.Core.Features.Users.Commands;
 using SubPay.Core.Interfaces;
-using SubPay.Infraestructure.Security;
+using SubPay.Infrastructure.BackgroundJobs;
 using SubPay.Infrastructure.Data;
 using SubPay.Infrastructure.Repositories;
+using SubPay.Infrastructure.Security;
 using SubPay.Infrastructure.Services;
 using System.Text;
 using System.Text.Json;
@@ -43,6 +45,27 @@ builder.Services.AddHealthChecks()
         redisConnectionString: redisConnection,
         name: "redis",
         tags: new[] { "ready" });
+
+// ==========================================
+// AGENDAMENTO AVANÇADO COM QUARTZ.NET
+// ==========================================
+builder.Services.AddQuartz(q =>
+{
+    // 1. Identificador único do Job
+    var jobKey = new JobKey("ExpireSubscriptionsJob");
+    q.AddJob<ExpireSubscriptionsJob>(opts => opts.WithIdentity(jobKey));
+
+    // 2. O Trigger com a Expressão Cron (a cada minuto para teste visual)
+    q.AddTrigger(opts => opts
+        .ForJob(jobKey)
+        .WithIdentity("ExpireSubscriptionsJob-trigger")
+    // O PADRÃO DE PRODUÇÃO: Corre rigorosamente às 00:00:00 de todos os dias
+    .WithCronSchedule("0 0 0 * * ?")
+    );
+});
+
+// 3. O Hosted Service que arranca o motor em segundo plano com Graceful Shutdown
+builder.Services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
 
 builder.Services.AddSerilog((services, configuration) =>
     {

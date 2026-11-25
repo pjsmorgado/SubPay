@@ -1,7 +1,7 @@
 ﻿using SubPay.Core.Interfaces;
 using System.Security.Cryptography;
 
-namespace SubPay.Infraestructure.Security;
+namespace SubPay.Infrastructure.Security;
 
 public class PasswordService : IPasswordService
 {
