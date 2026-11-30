@@ -17,6 +17,7 @@ using SubPay.Core.Features.Users.Commands;
 using SubPay.Core.Interfaces;
 using SubPay.Infrastructure.BackgroundJobs;
 using SubPay.Infrastructure.Data;
+using SubPay.Infrastructure.Messaging;
 using SubPay.Infrastructure.Repositories;
 using SubPay.Infrastructure.Security;
 using SubPay.Infrastructure.Services;
@@ -66,6 +67,8 @@ builder.Services.AddQuartz(q =>
 
 // 3. O Hosted Service que arranca o motor em segundo plano com Graceful Shutdown
 builder.Services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
+
+builder.Services.AddSingleton<IEventBus, RabbitMqEventBus>();
 
 builder.Services.AddSerilog((services, configuration) =>
     {

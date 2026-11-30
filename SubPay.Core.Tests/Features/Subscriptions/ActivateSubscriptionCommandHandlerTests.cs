@@ -2,6 +2,7 @@
 using NSubstitute;
 using SubPay.Core.Entities;
 using SubPay.Core.Enums;
+using SubPay.Core.Events;
 using SubPay.Core.Features.Subscriptions;
 using SubPay.Core.Interfaces;
 
@@ -18,10 +19,11 @@ public class ActivateSubscriptionCommandHandlerTests
 
         var repository = Substitute.For<ISubscriptionRepository>();
         var cacheService = Substitute.For<ICacheService>();
+        var eventBus = Substitute.For<IEventBus>();
 
         repository.GetForUpdateAsync(subscriptionId, Arg.Any<CancellationToken>()).Returns(subscription);
 
-        var handler = new ActivateSubscriptionCommandHandler(repository, cacheService);
+        var handler = new ActivateSubscriptionCommandHandler(repository, cacheService, eventBus);
         var command = new ActivateSubscriptionCommand(subscriptionId);
 
         var result = await handler.Handle(command, CancellationToken.None);
@@ -35,6 +37,11 @@ public class ActivateSubscriptionCommandHandlerTests
         // Verifica se o cache foi limpo
         await cacheService.Received(1).RemoveAsync("metrics", Arg.Any<CancellationToken>());
 
+        await eventBus.Received(1).PublishAsync(Arg.Is<SubscriptionActivatedIntegrationEvent>(e =>
+            e.SubscriptionId == subscription.Id),
+            Arg.Any<string?>(),
+            Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
@@ -47,7 +54,8 @@ public class ActivateSubscriptionCommandHandlerTests
         repository.GetForUpdateAsync(subscriptionId, Arg.Any<CancellationToken>()).Returns((Subscription?)null);
 
         var cacheService = Substitute.For<ICacheService>();
-        var handler = new ActivateSubscriptionCommandHandler(repository, cacheService);
+        var eventBus = Substitute.For<IEventBus>();
+        var handler = new ActivateSubscriptionCommandHandler(repository, cacheService, eventBus);
         var command = new ActivateSubscriptionCommand(subscriptionId);
 
         var result = await handler.Handle(command, CancellationToken.None);
@@ -58,6 +66,8 @@ public class ActivateSubscriptionCommandHandlerTests
 
         // Se a subscrição não existia, a cache NÃO DEVE ser invalidada desnecessariamente!
         await cacheService.DidNotReceive().RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+
+        await eventBus.DidNotReceive().PublishAsync(Arg.Any<SubscriptionActivatedIntegrationEvent>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
 
     }

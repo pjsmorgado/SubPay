@@ -20,6 +20,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{
 		.github\workflows\ci.yml = .github\workflows\ci.yml
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubPay.BillingWorker", "SubPay.BillingWorker\SubPay.BillingWorker.csproj", "{5579F848-DA6F-4561-94FB-B55914BE1745}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -42,6 +44,10 @@ Global
 		{BE73AC74-77ED-47B1-B721-56A8FBD31445}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BE73AC74-77ED-47B1-B721-56A8FBD31445}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BE73AC74-77ED-47B1-B721-56A8FBD31445}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5579F848-DA6F-4561-94FB-B55914BE1745}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5579F848-DA6F-4561-94FB-B55914BE1745}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5579F848-DA6F-4561-94FB-B55914BE1745}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5579F848-DA6F-4561-94FB-B55914BE1745}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -49,6 +55,7 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{02EA681E-C7D8-13C7-8484-4AC65E1B71E8} = {8EC462FD-D22E-90A8-E5CE-7E832BA40C5D}
 		{47308C42-B851-490D-A83F-AC678D307C74} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{5579F848-DA6F-4561-94FB-B55914BE1745} = {8EC462FD-D22E-90A8-E5CE-7E832BA40C5D}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {0C17AAA8-C2C6-4ABF-824A-90844158234E}
