@@ -34,6 +34,7 @@ public class ActivateSubscriptionCommandHandler : IRequestHandler<ActivateSubscr
 
         // 1. Montamos o envelope com os dados estritamente necessários para a Faturação
         var integrationEvent = new SubscriptionActivatedIntegrationEvent(
+            Guid.NewGuid(),
             subscription.Id,
             subscription.CustomerName,
             subscription.Email,

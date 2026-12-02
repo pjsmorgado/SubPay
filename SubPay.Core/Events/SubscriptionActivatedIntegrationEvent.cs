@@ -3,6 +3,7 @@
 namespace SubPay.Core.Events;
 
 public record SubscriptionActivatedIntegrationEvent(
+    Guid EventId,
     Guid SubscriptionId,
     string CustomerName,
     string CustomerEmail,

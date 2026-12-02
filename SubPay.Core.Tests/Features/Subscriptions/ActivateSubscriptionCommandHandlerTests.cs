@@ -38,7 +38,8 @@ public class ActivateSubscriptionCommandHandlerTests
         await cacheService.Received(1).RemoveAsync("metrics", Arg.Any<CancellationToken>());
 
         await eventBus.Received(1).PublishAsync(Arg.Is<SubscriptionActivatedIntegrationEvent>(e =>
-            e.SubscriptionId == subscription.Id),
+            e.SubscriptionId == subscription.Id
+            && e.EventId != Guid.Empty),
             Arg.Any<string?>(),
             Arg.Any<CancellationToken>()
             );
