@@ -1,0 +1,93 @@
+services:
+  subpay-sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: subpay-sql-compose
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD}
+    ports:
+      - "1433:1433"
+    networks:
+      - subpay-network
+    healthcheck:
+      # $$MSSQL_SA_PASSWORD escapa a variável para ser lida dentro do container Linux![[1](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQEg1PgFx0mkX6lkxpE-zd-rl1gPIBOhVKfwt58L7ipWhbHStVrbcIIk7GeBCEluzhqS8XBrZje_M1AINq2ZierSSNPsvaYUSRTo2mX9zXOSOqEV7TZ3RfnNBSOGn7d7c34cBfXz-dfKKf0bB-NCwgXrWUPjoi44sxe_yWKdKEEo6XgytSuJEJvhWT-wbe6JWVBEfDDvuEAiMthB6w%3D%3D)][[3](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQFbywqitDCpM5wgc5Osry-0DY6LRBm2pOlp1maVx3utCKdFxPxoj7hBji6svBmtlGW0HngjsTTVl2tY0UL51o3_CVXK0G8bo3m2winQbKaT8NDRzltpfjQE3hfWKiJLOIFqGXP5rVFvzvqsDh9r3306pQpV4aQHQx4aJVTBIk7n_Cp_EYVgULSUhN65B796AOL2o4Rfo0yvaR82GQ%3D%3D)]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  subpay-redis:
+    image: redis:alpine
+    container_name: subpay-redis-compose
+    ports:
+      - "6379:6379"
+    networks:
+      - subpay-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  subpay-rabbitmq:
+    image: rabbitmq:3-management
+    container_name: subpay-rabbitmq-compose
+    hostname: subpay-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - subpay-network
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /var/lib/rabbitmq/.erlang.cookie && rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  subpay-api:
+    build:
+      context: .
+      dockerfile: SubPay.API/Dockerfile
+    container_name: subpay-api-compose
+    ports:
+      - "5035:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=subpay-sql,1433;Database=SubPayDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True
+      - ConnectionStrings__Redis=subpay-redis:6379
+      - RabbitMQ__HostName=subpay-rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__UserName=guest
+      - RabbitMQ__Password=guest
+      - JwtSettings__Secret=${JWT_SECRET}
+    depends_on:
+      subpay-sql:
+        condition: service_healthy
+      subpay-redis:
+        condition: service_healthy
+      subpay-rabbitmq:
+        condition: service_healthy
+    networks:
+      - subpay-network
+
+  subpay-billingworker:
+    build:
+      context: .
+      dockerfile: SubPay.BillingWorker/Dockerfile
+    container_name: subpay-billingworker-compose
+    environment:
+      - ConnectionStrings__Redis=subpay-redis:6379
+      - RabbitMQ__HostName=subpay-rabbitmq
+    depends_on:
+      subpay-redis:
+        condition: service_healthy
+      subpay-rabbitmq:
+        condition: service_healthy
+    networks:
+      - subpay-network
+
+networks:
+  subpay-network:
+    driver: bridge

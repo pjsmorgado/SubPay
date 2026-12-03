@@ -13,21 +13,25 @@ namespace SubPay.BillingWorker;
 public class Worker : BackgroundService
 {
     private readonly ILogger<Worker> _logger;
+    private readonly IConfiguration _configuration;
     private const string ExchangeName = "subpay.events";
     private const string QueueName = "billing.subscription-activated";
     private const string RoutingKey = "subscriptionactivatedintegrationevent";
 
-    public Worker(ILogger<Worker> logger)
+    public Worker(ILogger<Worker> logger, IConfiguration configuration)
     {
         _logger = logger;
+        _configuration = configuration;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation("Microsserviço de Faturação: A iniciar conexões (RabbitMQ + Redis)...");
 
+
         // 1. Ligação ao Redis para controlo atómico de Idempotência
-        var redisConnection = await ConnectionMultiplexer.ConnectAsync("localhost:6379");
+        var redisConn = _configuration.GetConnectionString("Redis") ?? "localhost:6379";
+        var redisConnection = await ConnectionMultiplexer.ConnectAsync(redisConn);
         var redisDb = redisConnection.GetDatabase();
 
 
@@ -68,7 +72,8 @@ public class Worker : BackgroundService
             .Build();
 
         // 3. Ligação ao RabbitMQ e Topologia
-        var factory = new ConnectionFactory { HostName = "localhost" };
+        var rabbitHost = _configuration["RabbitMQ:HostName"] ?? "localhost";
+        var factory = new ConnectionFactory { HostName = rabbitHost };
         var connection = await factory.CreateConnectionAsync(stoppingToken);
         var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
 
