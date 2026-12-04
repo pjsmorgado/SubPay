@@ -1,3 +1,4 @@
+using Azure.Identity;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -25,8 +26,18 @@ using SubPay.Infrastructure.Services;
 using System.Text;
 using System.Text.Json;
 
-
 var builder = WebApplication.CreateBuilder(args);//Carrega automaticamente as configuracoes o appsettings.json
+
+
+
+// Só se liga ao Azure Key Vault se houver uma variável "KeyVaultUri" configurada (ex: Produção na Azure!)
+var keyVaultUri = builder.Configuration["KeyVaultUri"];
+if (!string.IsNullOrWhiteSpace(keyVaultUri))
+{
+    builder.Configuration.AddAzureKeyVault(
+        new Uri(keyVaultUri),
+        new DefaultAzureCredential());
+}
 
 var defaultConnection = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("DefaultConnection não encontrada.");
 

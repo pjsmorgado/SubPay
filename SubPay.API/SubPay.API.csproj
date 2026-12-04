@@ -4,6 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>230ab270-985a-4e10-a06e-4606376cdc37</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -11,6 +12,10 @@
     <PackageReference Include="AspNetCore.HealthChecks.Redis" Version="9.0.0" />
 
     <PackageReference Include="AspNetCore.HealthChecks.SqlServer" Version="9.0.0" />
+
+    <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.5.2" />
+
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
 
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
 
