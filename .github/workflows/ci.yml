@@ -33,7 +33,7 @@ jobs:
 
     # Publica os binários da API especificamente para o Windows do Azure App Service
     - name: Publish API Artifacts
-      run: dotnet publish SubPay.API/SubPay.API.csproj --configuration Release -r win-x64 --self-contained false --output ./publish
+      run: dotnet publish SubPay.API/SubPay.API.csproj --configuration Release -r win-x86 --self-contained false --output ./publish
 
     # Guarda os binários compilados para o Job de Deploy usar
     - name: Upload Build Artifacts
