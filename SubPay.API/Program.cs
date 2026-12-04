@@ -11,6 +11,7 @@ using Serilog;
 using SubPay.API.Endpoints;
 using SubPay.API.Middlewares;
 using SubPay.API.Security;
+using SubPay.Billing.Grpc;
 using SubPay.Core.Common;
 using SubPay.Core.Features.Users;
 using SubPay.Core.Features.Users.Commands;
@@ -23,7 +24,6 @@ using SubPay.Infrastructure.Security;
 using SubPay.Infrastructure.Services;
 using System.Text;
 using System.Text.Json;
-
 
 
 var builder = WebApplication.CreateBuilder(args);//Carrega automaticamente as configuracoes o appsettings.json
@@ -64,6 +64,17 @@ builder.Services.AddQuartz(q =>
     .WithCronSchedule("0 0 0 * * ?")
     );
 });
+
+var billingGrpcUrl = builder.Configuration["GrpcSettings:BillingUrl"]
+    ?? throw new InvalidOperationException("GrpcSettings:BillingUrl não configurada.");
+
+// Regista o cliente HTTP/2 gerido com pool de conexões!
+builder.Services.AddGrpcClient<BillingRisk.BillingRiskClient>(options =>
+{
+    options.Address = new Uri(billingGrpcUrl);
+});
+
+builder.Services.AddScoped<IBillingRiskService, GrpcBillingRiskService>();
 
 // 3. O Hosted Service que arranca o motor em segundo plano com Graceful Shutdown
 builder.Services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);

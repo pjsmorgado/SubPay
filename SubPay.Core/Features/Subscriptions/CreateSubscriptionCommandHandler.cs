@@ -15,12 +15,14 @@ public class CreateSubscriptionCommandHandler : IRequestHandler<CreateSubscripti
 {
     private readonly ISubscriptionRepository _repository;
     private readonly ICacheService _cacheService; // <-- Injetamos a interface de cache
+    private readonly IBillingRiskService _billingRiskService; // <-- Injetamos a interface de risco financeiro
 
     // Injetamos a abstração (interface) e não a implementação física (Dbcontext)
-    public CreateSubscriptionCommandHandler(ISubscriptionRepository repository, ICacheService cacheService)
+    public CreateSubscriptionCommandHandler(ISubscriptionRepository repository, ICacheService cacheService, IBillingRiskService billingRiskService)
     {
         _repository = repository;
         _cacheService = cacheService;
+        _billingRiskService = billingRiskService;
     }
 
     public async Task<Guid> Handle(CreateSubscriptionCommand request, CancellationToken cancellationToken)
@@ -33,6 +35,13 @@ public class CreateSubscriptionCommandHandler : IRequestHandler<CreateSubscripti
             request.Currency,
             request.Plantype
         );
+
+        var hasOverdueInvoices = await _billingRiskService.HasOverdueInvoicesAsync(request.Email, cancellationToken);
+
+        if (hasOverdueInvoices)
+        {
+            throw new InvalidOperationException("Não é possível criar a subscrição: o cliente possui faturas em atraso.");
+        }
 
         // Chamamos o repositório. O Handler não faz ideia que isto vai para o SQL Server!
         var subscriptionId = await _repository.AddAsync(subscription, cancellationToken);

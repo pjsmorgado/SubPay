@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+option csharp_namespace = "SubPay.Billing.Grpc";
+
+package billing;
+
+// O Serviço de Verificação de Risco Financeiro
+service BillingRisk {
+  // Chamada RPC síncrona: recebe um email e devolve o risco financeiro
+  rpc CheckCustomerStatus (CustomerStatusRequest) returns (CustomerStatusResponse);
+}
+
+message CustomerStatusRequest {
+  string email = 1;
+}
+
+message CustomerStatusResponse {
+  bool has_overdue_invoices = 1;
+  double pending_amount = 2;
+  string message = 3;
+}

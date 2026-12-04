@@ -24,6 +24,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubPay.BillingWorker", "Sub
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubPay.Gateway", "SubPay.Gateway\SubPay.Gateway.csproj", "{36560CC5-0790-4256-A7FD-C7DE6DB03708}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubPay.Billing.Grpc", "SubPay.Billing.Grpc\SubPay.Billing.Grpc.csproj", "{2241FECE-1F0C-42A7-A012-6127A49DB94B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -54,6 +56,10 @@ Global
 		{36560CC5-0790-4256-A7FD-C7DE6DB03708}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{36560CC5-0790-4256-A7FD-C7DE6DB03708}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{36560CC5-0790-4256-A7FD-C7DE6DB03708}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2241FECE-1F0C-42A7-A012-6127A49DB94B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2241FECE-1F0C-42A7-A012-6127A49DB94B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2241FECE-1F0C-42A7-A012-6127A49DB94B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2241FECE-1F0C-42A7-A012-6127A49DB94B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
